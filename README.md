@@ -44,7 +44,7 @@ You don't need to build anything to use Vane—just grab the APK directly from G
 4. Once downloaded, tap the file notification (or find it in your **Downloads** folder) to open it.
 5. If prompted, allow **Install unknown apps** for your browser or file manager, then tap **Install**.
 
-> **Direct shortcut:** You can also jump straight to the **[Releases page](../../releases)** without scrolling.
+> **Direct shortcut:** You can also jump straight to the **[Releases page](https://github.com/ruth4less/Vane/releases/tag/build-3)** without scrolling.
 
 > **Note:** Because the built-in self-updater is disabled, check the **Releases** section occasionally to download newer versions.
 
@@ -59,8 +59,4 @@ If you want to compile the app yourself:
 - **Android SDK** (API 37)
 - A connected Android device with USB debugging enabled (or an emulator)
 
-### Steps
-```bash
-git clone <your-repo-url>
-cd Vane
-./gradlew :app:installDebug
+## Built by Kshitij 
