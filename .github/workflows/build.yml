@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,3 +22,11 @@ jobs:
         with:
           name: Vane-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: Publish the APK as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk Vane.apk
+          gh release create "build-${{ github.run_number }}" Vane.apk \
+            --target "${{ github.sha }}" --title "Vane test build ${{ github.run_number }}" \
+            --notes "Debug-signed test build. Based on AETHER (GPL-3.0)."
