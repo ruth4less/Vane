@@ -17,7 +17,19 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v5
-      - run: chmod +x gradlew && ./gradlew :app:assembleDebug
+      - name: Build
+        env:
+          VANE_KEYSTORE_BASE64: ${{ secrets.VANE_KEYSTORE_BASE64 }}
+          VANE_KEY_PASSWORD: ${{ secrets.VANE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$VANE_KEYSTORE_BASE64" ]; then
+            printf '%s' "$VANE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/vane.p12"
+            export VANE_KEYSTORE_FILE="$RUNNER_TEMP/vane.p12"
+            echo "SIGNED_WITH=Signed with Vane's permanent key." >> "$GITHUB_ENV"
+          else
+            echo "SIGNED_WITH=Signed with a temporary key: uninstall the old app first." >> "$GITHUB_ENV"
+          fi
+          chmod +x gradlew && ./gradlew :app:assembleDebug
       - uses: actions/upload-artifact@v5
         with:
           name: Vane-apk
@@ -29,4 +41,4 @@ jobs:
           cp app/build/outputs/apk/debug/*.apk Vane.apk
           gh release create "build-${{ github.run_number }}" Vane.apk \
             --target "${{ github.sha }}" --title "Vane test build ${{ github.run_number }}" \
-            --notes "Debug-signed test build. Based on AETHER (GPL-3.0)."
+            --notes "Test build. $SIGNED_WITH Based on AETHER (GPL-3.0)."

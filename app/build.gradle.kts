@@ -35,6 +35,16 @@ android {
         resValue("string", "aether_cast_receiver", providers.gradleProperty("aether.castReceiverId").orNull ?: "CC1AD845")
     }
     signingConfigs {
+        // Vane's cloud builds: one key for every build, so an update installs over the last one.
+        // The workflow provides it from the repository's secrets; without it, Gradle's own debug key.
+        System.getenv("VANE_KEYSTORE_FILE")?.let { path ->
+            getByName("debug") {
+                storeFile = file(path)
+                storePassword = System.getenv("VANE_KEY_PASSWORD")
+                keyAlias = "vane"
+                keyPassword = System.getenv("VANE_KEY_PASSWORD")
+            }
+        }
         if (releaseStore != null) {
             create("release") {
                 storeFile = file(releaseStore)
