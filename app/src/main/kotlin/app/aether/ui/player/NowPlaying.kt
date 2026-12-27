@@ -537,7 +537,12 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
     /** Centred between the keys either side: as far in on the left as the two keys reach on the right. */
     val heading = Spot(left + edge + 108.dp, top + 2.dp, col - (edge + 108.dp) * 2, 52.dp)
     val grabber = Spot(w / 2 - 36.dp, top + 2.dp, 72.dp, 16.dp)
-    private val radius = minOf((col - edge * 2) / 2, h * 0.2f)
+    // On its side the screen is short, so the dial isn't measured by its height (it came out so small the
+    // keys lay over its time): it takes what's left under the top keys and the song.
+    private val radius = minOf(
+        (col - edge * 2) / 2,
+        if (wide) (h - bottom - 6.dp - 170.dp - (top + 58.dp)).coerceIn(96.dp, 150.dp) else h * 0.2f,
+    )
     val dial = Spot(mid - radius - 14.dp, h - bottom - radius - 20.dp, (radius + 14.dp) * 2, radius + 20.dp)
     private val pivotY = h - bottom - 6.dp
     val key = 52.dp
@@ -574,13 +579,14 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
 
     init {
         val areaTop = close.y + close.h + 16.dp
-        // On its side nothing is under the print, so it has the height down to the foot.
-        val areaFoot = if (wide) h - bottom - 8.dp else song.y - 8.dp
-        val areaH = (areaFoot - areaTop).coerceAtLeast(120.dp)
+        val areaH = (song.y - 8.dp - areaTop).coerceAtLeast(120.dp)
         val across = if (wide) left else w
-        val pw = minOf(across - 60.dp, areaH * 0.8f)
+        // On its side the print stands in the middle of the screen's height, clear of the close key beside
+        // it rather than under it.
+        val pw = if (wide) minOf(across - (close.x + close.w + 12.dp) * 2, (h - maxOf(top, 16.dp) * 2) * 0.8f)
+        else minOf(w - 60.dp, areaH * 0.8f)
         val ph = pw * 1.25f
-        print = Spot((across - pw) / 2, areaTop + (areaH - ph) / 2, pw, ph)
+        print = Spot((across - pw) / 2, if (wide) (h - ph) / 2 else areaTop + (areaH - ph) / 2, pw, ph)
         screen = Spot(0.dp, print.y, across, ph)
         cover = Spot(print.x, print.y + (ph - pw) / 2, pw, pw)
     }
