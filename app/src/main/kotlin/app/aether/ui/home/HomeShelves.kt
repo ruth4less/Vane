@@ -87,7 +87,7 @@ internal fun TopPicks(section: FeedSection) {
     val actions = LocalActions.current
     Column(Modifier.separate().fillMaxWidth().padding(top = 12.dp)) {
         SectionHeading(section.title, onMore = section.more?.let { destination ->
-            { actions.nav.open(Route.Browse(destination, section.title)) }
+            { actions.nav.open(Route.Browse(destination, section.title, shelf = section)) }
         })
         ShelfRow {
             items(section.items.filterIsInstance<Track>(), key = { it.id.value }) { track ->

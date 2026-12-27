@@ -333,11 +333,19 @@ fun ArtistScreen(id: MediaId) {
 
 /** Any other page of sections: a mood, new releases, a shelf's "See all", a podcast. */
 @Composable
-fun BrowseScreen(destination: Destination, title: String?) {
+fun BrowseScreen(destination: Destination, title: String?, shelf: app.aether.core.model.FeedSection? = null) {
     val container = LocalContainer.current
     val source = container.sources.of(destination.source) ?: return
     val (load, retry) = rememberLoad("browse:${destination.key}:${destination.params}") { source.browse(destination) }
-    FeedPage(title, load, retry, whole = true)
+    // A page sent with nothing on it gives way to the songs of the shelf that was opened.
+    val shown = load.let { l ->
+        if (shelf != null && l is Load.Ready && l.value.sections.all { it.items.isEmpty() }) {
+            Load.Ready(Feed(listOf(shelf.copy(style = app.aether.core.model.SectionStyle.ROWS, more = null))))
+        } else {
+            l
+        }
+    }
+    FeedPage(title, shown, retry, whole = true)
 }
 
 @Composable

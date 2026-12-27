@@ -509,7 +509,7 @@ private fun Screen(route: Route) {
         is Route.LocalPlaylist -> LocalPlaylistScreen(route.id)
         Route.Liked -> LikedScreen()
         Route.History -> HistoryScreen()
-        is Route.Browse -> BrowseScreen(route.destination, route.title)
+        is Route.Browse -> BrowseScreen(route.destination, route.title, route.shelf)
         Route.Charts -> ChartsScreen()
         Route.Moods -> MoodsScreen()
         Route.Mixes -> MixesScreen()

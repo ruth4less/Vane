@@ -34,7 +34,12 @@ sealed interface Route {
     data class LocalPlaylist(val id: Long) : Route { override val key = "local:$id" }
     data object Liked : Route { override val key = "liked" }
     data object History : Route { override val key = "history" }
-    data class Browse(val destination: Destination, val title: String?) : Route { override val key = "browse:${destination.key}:${destination.params}" }
+    data class Browse(
+        val destination: Destination,
+        val title: String?,
+        /** The shelf it was opened from, shown should the service send the page empty. */
+        val shelf: app.aether.core.model.FeedSection? = null,
+    ) : Route { override val key = "browse:${destination.key}:${destination.params}" }
     data object Charts : Route { override val key = "charts" }
     data object Moods : Route { override val key = "moods" }
     data object Mixes : Route { override val key = "mixes" }
