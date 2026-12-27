@@ -344,7 +344,8 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                         }
                         .background(HeadShade),
                 )
-                Column(
+                // On its side the song's name stands here instead.
+                if (!stage.wide) Column(
                     Modifier.at(stage.heading).ridesEdge(window),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Top,
@@ -538,10 +539,10 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
     val heading = Spot(left + edge + 108.dp, top + 2.dp, col - (edge + 108.dp) * 2, 52.dp)
     val grabber = Spot(w / 2 - 36.dp, top + 2.dp, 72.dp, 16.dp)
     // On its side the screen is short, so the dial isn't measured by its height (it came out so small the
-    // keys lay over its time): it takes what's left under the top keys and the song.
+    // keys lay over its time): the song goes up beside the top keys, and the dial takes what's left.
     private val radius = minOf(
         (col - edge * 2) / 2,
-        if (wide) (h - bottom - 6.dp - 170.dp - (top + 58.dp)).coerceIn(96.dp, 150.dp) else h * 0.2f,
+        if (wide) (h - bottom - 6.dp - 66.dp - (top + 104.dp)).coerceIn(96.dp, 150.dp) else h * 0.2f,
     )
     val dial = Spot(mid - radius - 14.dp, h - bottom - radius - 20.dp, (radius + 14.dp) * 2, radius + 20.dp)
     private val pivotY = h - bottom - 6.dp
@@ -558,7 +559,9 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
 
     /** The housing's box: the screen's width, from just above the band down to the dial's pivot. */
     val ring = Spot(left, pivotY - ringOuter - 10.dp, col, ringOuter + 10.dp)
-    val song = Spot(left + edge, ring.y + 10.dp - 8.dp - 96.dp, col - edge * 2, 96.dp)
+    // On its side, at the head of the column, stopping short of the two keys at its end.
+    val song = if (wide) Spot(left + edge, top + 4.dp, col - edge * 2 - 108.dp, 96.dp)
+    else Spot(left + edge, ring.y + 10.dp - 8.dp - 96.dp, col - edge * 2, 96.dp)
 
     /** A song's film goes in rings round the dial's own centre: gone by the song's name, whole 200 dp further out. */
     private val filmGone = pivotY - song.y - 8.dp
