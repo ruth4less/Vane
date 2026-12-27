@@ -272,7 +272,7 @@ fun LibraryScreen() {
                     else {
                         item(key = "order:albums") { OrderKey(albumOrder, Modifier.padding(bottom = UnderKeys)) }
                         items(shown.chunked(2), key = { "album:${it.first().id}" }, contentType = { "albums" }) { pair ->
-                            Row(Modifier.fillMaxWidth().padding(horizontal = Space.edge).padding(bottom = ShelfSpace.Between), horizontalArrangement = Arrangement.spacedBy(ShelfSpace.Between)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = Space.edge).padding(bottom = ShelfSpace.Between), horizontalArrangement = Arrangement.spacedBy(ShelfSpace.Between, Alignment.CenterHorizontally)) {
                                 pair.forEach { AlbumCard(it, onClick = { actions.open(it) }, width = halfPage()) }
                             }
                         }
@@ -284,7 +284,7 @@ fun LibraryScreen() {
                     else {
                         item(key = "order:artists") { OrderKey(artistOrder, Modifier.padding(bottom = UnderKeys)) }
                         items(shown.chunked(2), key = { "artist:${it.first().id}" }, contentType = { "artists" }) { pair ->
-                            Row(Modifier.fillMaxWidth().padding(horizontal = Space.edge).padding(bottom = ShelfSpace.Between), horizontalArrangement = Arrangement.spacedBy(ShelfSpace.Between)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = Space.edge).padding(bottom = ShelfSpace.Between), horizontalArrangement = Arrangement.spacedBy(ShelfSpace.Between, Alignment.CenterHorizontally)) {
                                 pair.forEach { ArtistCard(it, onClick = { actions.open(it) }, width = halfPage()) }
                             }
                         }
@@ -307,7 +307,7 @@ private data class Shelved(val folder: FolderPreview, val route: Route, val adde
 @Composable
 private fun FolderPair(one: Shelved, two: Shelved?) {
     // On the page's lines, as every pair on every page is.
-    Row(Modifier.fillMaxWidth().padding(horizontal = Space.edge, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(ShelfSpace.Between)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = Space.edge, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(ShelfSpace.Between, Alignment.CenterHorizontally)) {
         ShelvedFolder(one)
         if (two != null) ShelvedFolder(two)
     }

@@ -2,6 +2,7 @@
 
 package app.aether.ui
 
+import androidx.compose.foundation.layout.widthIn
 import app.aether.core.designsystem.glass.drawLensRim
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.inset
@@ -426,7 +427,8 @@ fun Shell() {
             SideEffect {
                 with(density) {
                     val bottom = screen - (navBottom + Gap + Bar + Gap).toPx()
-                    window.restingPill = Rect(Space.edge.toPx(), bottom - Bar.toPx(), screenWidth - Space.edge.toPx(), bottom)
+                    val side = (screenWidth - minOf(screenWidth, PageWidth.toPx())) / 2f + Space.edge.toPx()
+                    window.restingPill = Rect(side, bottom - Bar.toPx(), screenWidth - side, bottom)
                 }
             }
             // Where a song being kept waits: clear of the dock and the phone's own buttons; over Now
@@ -469,7 +471,7 @@ fun Shell() {
                     ) {
                         // What moves by itself on a page rests while anything is over it: the blur under
                         // Now Playing and the frost under a sheet are made from a page that holds still.
-                        Pages(nav, actions.flight, dock.watcher, paused = { player.visible || menu.visible || keeps.visible || update.visible || actions.overlays.up })
+                        Pages(nav, actions.flight, dock.watcher, paused = { player.visible || menu.visible || keeps.visible || update.visible || actions.overlays.up }, modifier = Modifier.align(Alignment.TopCenter).widthIn(max = PageWidth))
                     }
                 },
                 overlay = {
@@ -849,6 +851,9 @@ private fun dayLine(today: LocalDate): String {
 internal val DockHeight get() = Bar + Gap + Bar + Gap
 
 private val Bar = 64.dp
+
+/** As wide as a page and the dock get: on its side, they stand in the middle. Upright, a phone is narrower. */
+private val PageWidth = 600.dp
 private val Folded = 56.dp
 private val Gap = 10.dp
 
@@ -934,6 +939,7 @@ private fun BoxScope.Dock(nav: Navigator, playback: PlaybackState, player: DragS
     BoxWithConstraints(
         Modifier
             .align(Alignment.BottomCenter)
+            .widthIn(max = PageWidth)
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
             .padding(horizontal = Space.edge)

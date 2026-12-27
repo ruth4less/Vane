@@ -135,16 +135,20 @@ fun SongCard(track: Track, onClick: () -> Unit, modifier: Modifier = Modifier, w
     )
 }
 
+/** The screen's width held upright: what cards are measured by, so they don't swell on its side. */
+@Composable
+private fun shortSide(): Dp = LocalConfiguration.current.let { minOf(it.screenWidthDp, it.screenHeightDp) }.dp
+
 /** Half a page's width, for two things side by side on its lines, [gap] apart. */
 @Composable
-fun halfPage(gap: Dp = ShelfSpace.Between): Dp = (LocalConfiguration.current.screenWidthDp.dp - Space.edge * 2 - gap) / 2
+fun halfPage(gap: Dp = ShelfSpace.Between): Dp = (shortSide() - Space.edge * 2 - gap) / 2
 
 /** Song rows, four to a pane of glass, paged sideways: Quick picks. */
 @Composable
 fun QuickPicks(tracks: List<Track>) {
     val actions = LocalActions.current
     val columns = tracks.chunked(4)
-    val width = LocalConfiguration.current.screenWidthDp.dp - Space.edge * 2 - 24.dp
+    val width = shortSide() - Space.edge * 2 - 24.dp
     val state = rememberLazyListState()
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         LazyRow(

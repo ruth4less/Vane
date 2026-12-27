@@ -233,6 +233,8 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
         val stage = remember(maxWidth, maxHeight, top, bottom) { Stage(maxWidth, maxHeight, top, bottom) }
         val screen = with(LocalDensity.current) { maxHeight.toPx() }
         SideEffect { lyricsPane.travelPx = screen }
+        // Turned on its side the film isn't drawn; turned back, it comes up afresh from the cover.
+        LaunchedEffect(stage.wide) { if (stage.wide) films.forEach { it.up.snapTo(0f) } }
         // While the words' page follows the song, a pull down anywhere on it takes the lyrics away;
         // once it's been turned by hand, the page is read back first.
         val lyricsFollowing = remember { mutableStateOf(true) }
@@ -280,7 +282,7 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                         (filmUp * (1f - videoUp) * morph.veil.floatValue * grown(Growth::film)).coerceIn(0f, 1f)
                     }
                 }
-                if (coverLight) AmbientLight(
+                if (coverLight && !stage.wide) AmbientLight(
                     track.artwork,
                     fade = stage.filmFade,
                     frame = stage.filmFoot,
@@ -304,7 +306,7 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                 }
                 // The cover as it is can move; a print of it stays a print. A music video plays as
                 // itself instead, and only gives way to its film if it can't play.
-                if (treatment == ArtTreatment.Original) films.toList().forEach { film ->
+                if (treatment == ArtTreatment.Original && !stage.wide) films.toList().forEach { film ->
                     val video = videos.lastOrNull { it.track.id == film.track.id }
                     if (!film.track.isVideo || video?.failed == true) key(film) {
                         SongFilm(
@@ -357,7 +359,7 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                     track = track,
                     grain = !still,
                     filmUp = {
-                        val film = if (treatment == ArtTreatment.Original) films.filter { f -> !f.track.isVideo || videos.any { it.track.id == f.track.id && it.failed } }.maxOfOrNull { it.up.value } ?: 0f else 0f
+                        val film = if (treatment == ArtTreatment.Original && !stage.wide) films.filter { f -> !f.track.isVideo || videos.any { it.track.id == f.track.id && it.failed } }.maxOfOrNull { it.up.value } ?: 0f else 0f
                         val up = maxOf(film, videos.maxOfOrNull { it.up.value } ?: 0f)
                         // In flight the print is itself, whatever plays over it at rest: it gives way to the song's
                         // film or video over the last of the way in, as they come up ([Growth.film]), and comes
@@ -518,6 +520,14 @@ private fun Modifier.at(spot: Spot): Modifier = this.offset(spot.x, spot.y).size
  */
 private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
     private val edge = Space.edge
+
+    /** The phone on its side: the print on the left, and the song, its ring and its dial in a column on the right. */
+    val wide = w > h
+
+    /** The column the song and the dial stand in: the whole screen, held upright. */
+    private val col = if (wide) minOf(w / 2, 420.dp) else w
+    private val left = w - col
+    private val mid = left + col / 2
     val close = Spot(edge, top + 6.dp, 44.dp, 44.dp)
     val film = Spot(w - edge - 44.dp, top + 6.dp, 44.dp, 44.dp)
 
@@ -525,25 +535,25 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
     val cast = Spot(w - edge - 44.dp - 10.dp - 44.dp, top + 6.dp, 44.dp, 44.dp)
 
     /** Centred between the keys either side: as far in on the left as the two keys reach on the right. */
-    val heading = Spot(edge + 108.dp, top + 2.dp, w - (edge + 108.dp) * 2, 52.dp)
+    val heading = Spot(left + edge + 108.dp, top + 2.dp, col - (edge + 108.dp) * 2, 52.dp)
     val grabber = Spot(w / 2 - 36.dp, top + 2.dp, 72.dp, 16.dp)
-    private val radius = minOf((w - edge * 2) / 2, h * 0.2f)
-    val dial = Spot(w / 2 - radius - 14.dp, h - bottom - radius - 20.dp, (radius + 14.dp) * 2, radius + 20.dp)
+    private val radius = minOf((col - edge * 2) / 2, h * 0.2f)
+    val dial = Spot(mid - radius - 14.dp, h - bottom - radius - 20.dp, (radius + 14.dp) * 2, radius + 20.dp)
     private val pivotY = h - bottom - 6.dp
     val key = 52.dp
-    val previous = Spot(w / 2 - radius * 0.47f - key / 2, pivotY - 36.dp - key / 2, key, key)
-    val next = Spot(w / 2 + radius * 0.47f - key / 2, pivotY - 36.dp - key / 2, key, key)
+    val previous = Spot(mid - radius * 0.47f - key / 2, pivotY - 36.dp - key / 2, key, key)
+    val next = Spot(mid + radius * 0.47f - key / 2, pivotY - 36.dp - key / 2, key, key)
 
     /** The housing round the dial: a band just outside its marks, as far round as the screen allows. */
     val ringInner = radius + 18.dp
     val ringOuter = radius + 66.dp
 
     /** Where the band starts above the horizontal, either side (radians): its ends stay 10 dp in from the screen's. */
-    val ringReach = acos(((w / 2 - 10.dp) / ringOuter).coerceIn(0f, 0.97f)).coerceAtLeast(0.3f)
+    val ringReach = acos(((col / 2 - 10.dp) / ringOuter).coerceIn(0f, 0.97f)).coerceAtLeast(0.3f)
 
     /** The housing's box: the screen's width, from just above the band down to the dial's pivot. */
-    val ring = Spot(0.dp, pivotY - ringOuter - 10.dp, w, ringOuter + 10.dp)
-    val song = Spot(edge, ring.y + 10.dp - 8.dp - 96.dp, w - edge * 2, 96.dp)
+    val ring = Spot(left, pivotY - ringOuter - 10.dp, col, ringOuter + 10.dp)
+    val song = Spot(left + edge, ring.y + 10.dp - 8.dp - 96.dp, col - edge * 2, 96.dp)
 
     /** A song's film goes in rings round the dial's own centre: gone by the song's name, whole 200 dp further out. */
     private val filmGone = pivotY - song.y - 8.dp
@@ -564,11 +574,14 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
 
     init {
         val areaTop = close.y + close.h + 16.dp
-        val areaH = (song.y - 8.dp - areaTop).coerceAtLeast(120.dp)
-        val pw = minOf(w - 60.dp, areaH * 0.8f)
+        // On its side nothing is under the print, so it has the height down to the foot.
+        val areaFoot = if (wide) h - bottom - 8.dp else song.y - 8.dp
+        val areaH = (areaFoot - areaTop).coerceAtLeast(120.dp)
+        val across = if (wide) left else w
+        val pw = minOf(across - 60.dp, areaH * 0.8f)
         val ph = pw * 1.25f
-        print = Spot((w - pw) / 2, areaTop + (areaH - ph) / 2, pw, ph)
-        screen = Spot(0.dp, print.y, w, ph)
+        print = Spot((across - pw) / 2, areaTop + (areaH - ph) / 2, pw, ph)
+        screen = Spot(0.dp, print.y, across, ph)
         cover = Spot(print.x, print.y + (ph - pw) / 2, pw, pw)
     }
 }

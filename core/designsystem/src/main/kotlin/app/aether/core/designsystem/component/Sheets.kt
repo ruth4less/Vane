@@ -2,6 +2,8 @@
 
 package app.aether.core.designsystem.component
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
@@ -404,8 +406,10 @@ fun DragSheet(state: DragState, height: Dp = 620.dp, onClosed: () -> Unit = {}, 
     // Back closes the sheet on top, not what's under it (Up Next used to take Now Playing with it).
     BackCloses(state)
     val nested = rememberSheetScroll(state)
-    Box(Modifier.fillMaxSize()) {
-        val travelPx = with(density) { height.toPx() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On a screen on its side, shorter than the sheet asks to be: it takes what there is.
+        val tall = minOf(height, maxHeight * 0.94f)
+        val travelPx = with(density) { tall.toPx() }
         val corner = with(density) { 40.dp.toPx() }
         // The room dims above the sheet only (and a little under its rounded corners): dimming what the
         // sheet covers was a screen's worth of paint on every frame it moved.
@@ -424,15 +428,16 @@ fun DragSheet(state: DragState, height: Dp = 620.dp, onClosed: () -> Unit = {}, 
             SideEffect { state.travelPx = travelPx }
             Column(
                 Modifier
+                    .widthIn(max = 640.dp)
                     .fillMaxWidth()
-                    .height(height)
+                    .height(tall)
                     .graphicsLayer { translationY = (1f - state.value.coerceIn(0f, 1f)) * travelPx }
                     .liquidGlass(Corners.Sheet, GlassWeight.Pane)
                     .nestedScroll(nested)
                     .dragsOpen(state),
             ) {
                 Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) { Grabber(state) }
-                Column(Modifier.fillMaxWidth().height(height - 32.dp).windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility), content = content)
+                Column(Modifier.fillMaxWidth().height(tall - 32.dp).windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility), content = content)
             }
         }
     }

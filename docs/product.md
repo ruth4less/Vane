@@ -9,7 +9,7 @@ the liquid-lens boot). The engine decisions are in `architecture.md`.
 Black, white, greys. A private listening room: oversized editorial serif headings, centred like a
 fashion house's pages, small letterspaced sans for everything functional, covers in their own colour
 against the black, every other picture in black and white, a little grain, and a few pieces of liquid
-glass that answer to touch like a drop of water. Portrait only. No light theme.
+glass that answer to touch like a drop of water. Turns with the phone when auto-rotate is on: pages and the dock stand in a centred column, and Now Playing sets the print beside the song and dial (the cover's film and light are upright only). No light theme.
 
 ## 2. What each reference became
 
