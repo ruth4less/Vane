@@ -93,6 +93,9 @@ interface PlaybackEnvironment {
     val recorder: PlayRecorder
     val http: OkHttpClient
 
+    /** The most the saved songs may take, in megabytes. */
+    val songCacheMegabytes: StateFlow<Int>
+
     /** What the music should go through; null when nothing should touch it. */
     val equaliser: StateFlow<EqProfile?>
 
@@ -232,6 +235,7 @@ class PlaybackService : MediaLibraryService() {
             .setCacheWriteDataSinkFactory(null)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         chosen = ChosenSources(this, env, DefaultMediaSourceFactory(audio))
+        scope.launch(Dispatchers.IO) { env.songCacheMegabytes.collect { SongCache.setLimit(this@PlaybackService, it) } }
         active = buildPeer(ownsSession = true, sources = chosen)
         // Before anything that asks whether a TV is playing (the crossfade, Automix) is built.
         cast = CastPlayback(this, scope, env.http, localPlayer = { player }, resolve = ::castSourceOf, onReceiverAdvanced = ::onTvAdvanced)
@@ -824,6 +828,8 @@ class PlaybackService : MediaLibraryService() {
             if (counted != key && heard.currentPosition >= minOf(30_000L, duration / 2)) {
                 counted = key
                 item.toTrack()?.let { t -> scope.launch(Dispatchers.IO) { runCatching { env.recorder.played(t) } } }
+                // Heard enough to count: the rest of it is saved too, should it be skipped.
+                scope.launch { SongCache.finish(this@PlaybackService, env, MediaId(item.mediaId)) }
             }
             if (++ticks % 5 == 0) saveSoon()
         }
@@ -894,7 +900,11 @@ class PlaybackService : MediaLibraryService() {
             // A transport outage says nothing about the selected encoding.
             if (error.errorCode != PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED &&
                 error.errorCode != PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
-            ) env.invalidate(MediaId(item.mediaId))
+            ) {
+                env.invalidate(MediaId(item.mediaId))
+                // Nor may a saved copy that won't read be tried again.
+                SongCache.forget(this@PlaybackService, MediaId(item.mediaId))
+            }
             val at = player.currentPosition
             player.seekTo(player.currentMediaItemIndex, at)
             // The listener's play or pause is kept as it was.
@@ -935,9 +945,15 @@ class PlaybackService : MediaLibraryService() {
  * keeping, always the song's own.
  */
 @OptIn(UnstableApi::class)
-internal class Resolver(private val env: PlaybackEnvironment, private val purpose: StreamPurpose) : ResolvingDataSource.Resolver {
+internal class Resolver(
+    private val env: PlaybackEnvironment,
+    private val purpose: StreamPurpose,
+    /** Given when listening: songs are saved, and a whole one needs no connection. */
+    private val saving: android.content.Context? = null,
+) : ResolvingDataSource.Resolver {
     override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
         val id = dataSpec.uri.trackId() ?: return dataSpec
+        saving?.let { SongCache.wholeKey(it, id) }?.let { return dataSpec.buildUpon().setKey(it).build() }
         val outcome = runBlocking { env.stream(id, purpose) }
         val stream = when (outcome) {
             is Outcome.Ok -> outcome.value
@@ -946,7 +962,7 @@ internal class Resolver(private val env: PlaybackEnvironment, private val purpos
         return dataSpec.buildUpon()
             .setUri(stream.url)
             .setHttpRequestHeaders(dataSpec.httpRequestHeaders + stream.headers)
-            .setKey(stream.cacheKey)
+            .setKey(saving?.let { SongCache.keyFor(id, stream) } ?: stream.cacheKey)
             .build()
     }
 }

@@ -401,6 +401,11 @@ class Settings(context: Context) {
     val crossfade: StateFlow<Int> = _crossfade.asStateFlow()
     fun setCrossfade(seconds: Int) { prefs.edit().putInt(CROSSFADE, seconds).apply(); _crossfade.value = seconds }
 
+    private val _songCache = MutableStateFlow(prefs.getInt(SONG_CACHE, 1024))
+    /** The most saved songs may take, in megabytes. */
+    val songCacheMegabytes: StateFlow<Int> = _songCache.asStateFlow()
+    fun setSongCacheMegabytes(megabytes: Int) { prefs.edit().putInt(SONG_CACHE, megabytes).apply(); _songCache.value = megabytes }
+
     private val _automix = flag(AUTOMIX, false)
     /**
      * Automix (BitChord's): each song measured (tempo, beats, phrases, key, voices) and run into the
@@ -495,6 +500,7 @@ class Settings(context: Context) {
         const val KEPT_COLLECTIONS = "kept_collections"
         const val CHARTS_COUNTRY = "charts_country"
         const val CROSSFADE = "crossfade"
+        const val SONG_CACHE = "song_cache_mb"
         const val AUTOMIX = "automix"
         const val REPLAY_GAIN = "replay_gain"
         const val BIT_PERFECT = "bit_perfect"

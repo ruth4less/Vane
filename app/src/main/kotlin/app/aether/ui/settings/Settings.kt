@@ -1,6 +1,9 @@
 package app.aether.ui.settings
 
 import app.aether.player.CrossfadeRules
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import app.aether.player.SongCache
 import app.aether.ui.common.rememberPageListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -299,6 +302,9 @@ fun SettingsScreen() {
             }
         }
         item {
+            Section("Song cache") { SongCacheRows(settings) }
+        }
+        item {
             Section("Your data") {
                 Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Words(
@@ -565,6 +571,38 @@ private fun Switched(title: String, detail: String?, on: Boolean, air: Dp, onTog
         Words(title, detail, Modifier.weight(1f))
         Spacer(Modifier.width(WordsToKey))
         PillToggle(on, null, title, touch = touch)
+    }
+}
+
+/** How much room songs saved from earlier plays may take, what they take now, and a way to empty it. */
+@Composable
+private fun SongCacheRows(settings: app.aether.core.data.Settings) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val limit by settings.songCacheMegabytes.collectAsStateWithLifecycle()
+    var used by remember { mutableStateOf<Long?>(null) }
+    suspend fun measure() = withContext(Dispatchers.IO) { SongCache.used(context) }
+    LaunchedEffect(Unit) { used = measure() }
+    val sizes = listOf(512, 1024, 2048, 5120)
+    val using = used?.let { " Using ${android.text.format.Formatter.formatShortFileSize(context, it)} now." }.orEmpty()
+    Choice(
+        title = "Cache size",
+        detail = "Songs you play are saved on this phone and play again without a connection. When it's full, the ones heard longest ago go first.$using",
+        options = listOf("512 MB", "1 GB", "2 GB", "5 GB"),
+        selected = sizes.indexOf(limit).coerceAtLeast(0),
+        onSelect = { i ->
+            settings.setSongCacheMegabytes(sizes[i])
+            scope.launch {
+                withContext(Dispatchers.IO) { SongCache.setLimit(context, sizes[i]) }
+                used = measure()
+            }
+        },
+    )
+    Erase("Cached songs", "Saved from earlier plays. Songs you've kept, likes and playlists stay.") {
+        scope.launch {
+            withContext(Dispatchers.IO) { SongCache.clear(context) }
+            used = measure()
+        }
     }
 }
 

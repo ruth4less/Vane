@@ -49,7 +49,7 @@ internal object AudioStore {
     @Volatile private var cache: SimpleCache? = null
     @Volatile private var manager: DownloadManager? = null
 
-    private fun database(context: Context) = database ?: synchronized(this) {
+    internal fun database(context: Context) = database ?: synchronized(this) {
         database ?: StandaloneDatabaseProvider(context.applicationContext).also { database = it }
     }
 
@@ -106,7 +106,7 @@ internal object AudioStore {
     /**
      * Streams as the player hears them: resolved as they're read, and taken from Automix's cache
      * where its analysis already fetched that very stream (the next song, studied while this one
-     * played), so it isn't downloaded a second time. Nothing is written there by listening.
+     * played), so it isn't downloaded a second time. What's heard is saved in [SongCache].
      */
     fun listening(context: Context): DataSource.Factory {
         val env = context.applicationContext as PlaybackEnvironment
@@ -117,7 +117,8 @@ internal object AudioStore {
             .setUpstreamDataSourceFactory(network)
             .setCacheWriteDataSinkFactory(null)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-        return ResolvingDataSource.Factory(fetchedAhead, Resolver(env, StreamPurpose.LISTEN))
+        // And saved as it's heard, to play again without a connection.
+        return ResolvingDataSource.Factory(SongCache.saving(context, fetchedAhead), Resolver(env, StreamPurpose.LISTEN, context.applicationContext))
     }
 
     /** The app's own HTTP client, asked for only when a request is made. */

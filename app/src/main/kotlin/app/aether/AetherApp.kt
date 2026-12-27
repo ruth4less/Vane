@@ -359,6 +359,7 @@ class AetherApp : Application(), PlaybackEnvironment, SingletonImageLoader.Facto
     override val http: OkHttpClient get() = container.http
     override val equaliser: StateFlow<EqProfile?> get() = container.equaliser.shaping
     override val crossfadeSeconds: StateFlow<Int> get() = container.settings.crossfade
+    override val songCacheMegabytes: StateFlow<Int> get() = container.settings.songCacheMegabytes
     override val automix: StateFlow<Boolean> get() = container.settings.automix
     override val replayGain: StateFlow<Int> get() = container.settings.replayGain
     override val bitPerfect: StateFlow<Boolean> get() = container.settings.bitPerfect

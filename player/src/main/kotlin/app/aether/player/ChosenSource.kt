@@ -76,7 +76,8 @@ internal class ChosenSources(
             return ProgressiveMediaSource.Factory(DefaultDataSource.Factory(context))
                 .createMediaSource(item.buildUpon().setUri(file).setMimeType(null).build())
         }
-        if (AudioStore.kept(context, id)) return plain.createMediaSource(item)
+        // Kept, or saved whole from an earlier play: nothing is asked of the network.
+        if (AudioStore.kept(context, id) || SongCache.wholeKey(context, id) != null) return plain.createMediaSource(item)
         val track = item.toTrack()
         val stream = lookupForPlayback { env.stream(id, StreamPurpose.LISTEN, track) }
         return if (stream.manifest == Stream.Manifest.NONE) plain.createMediaSource(item) else copySource(stream, item)

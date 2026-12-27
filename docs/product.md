@@ -108,3 +108,9 @@ A failed copy can give way to the song's own stream. Audio leaves at full depth 
 5. Library: playlists and folders, likes, albums, artists, history, downloads.
 6. Interaction: liquid physics, shaders, haptics, transitions.
 7. Testing and tuning on the phone.
+
+## Song cache
+
+A song played online is saved as it streams (and finished once it counts as a play), then plays
+without a connection. The listener picks 512 MB, 1 GB (the default), 2 GB or 5 GB in Settings and can
+clear it; past the limit the least recently heard song goes first. Kept songs are separate.
