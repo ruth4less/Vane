@@ -18,7 +18,8 @@ import kotlinx.coroutines.sync.withLock
  * The playlists already in the listener's YouTube Music library, kept in AETHER's Library while they're
  * signed in: there at sign-in, brought up to date at each start and on coming back online, and gone
  * again at sign-out. A playlist the listener saved here themselves is never taken away by this; only
- * what the sync itself added is (its ids are kept on the phone, nowhere else).
+ * what the sync itself added is (its ids are kept on the phone, nowhere else). One the listener removes
+ * here stays removed: it's left alone in the account and not brought back.
  */
 class AccountPlaylists(
     context: Context,
@@ -36,6 +37,16 @@ class AccountPlaylists(
     private var added: Set<String>
         get() = prefs.getStringSet(ADDED, emptySet()).orEmpty().toSet()
         set(value) { prefs.edit().putStringSet(ADDED, value).apply() }
+
+    /** The account's playlists the listener has removed here. */
+    private var removed: Set<String>
+        get() = prefs.getStringSet(REMOVED, emptySet()).orEmpty().toSet()
+        set(value) { prefs.edit().putStringSet(REMOVED, value).apply() }
+
+    /** A synced copy was deleted here: its original in the account isn't to take its place. */
+    fun hide(remotes: Set<String>) {
+        scope.launch(Dispatchers.IO) { lock.withLock { removed = removed + remotes } }
+    }
 
     fun start() {
         scope.launch(Dispatchers.IO) {
@@ -58,8 +69,12 @@ class AccountPlaylists(
         val now = found.map { it.id.value }.toSet()
         // New to the Library: added, and remembered as the sync's own. Its own from before are brought up to
         // date where they stand: saved afresh, they all came to the front of the shelf at every start.
-        library.savePlaylists(found.filter { it.id.value !in before || it.id.value in mine })
-        val fresh = mine + found.map { it.id.value }.filter { it !in before }
+        // One the sync added that's no longer in the Library was removed by the listener. Saved again, it's back.
+        val hidden = removed + (mine - before - copies) - before
+        removed = hidden
+        val wanted = found.filter { it.id.value !in hidden }
+        library.savePlaylists(wanted.filter { it.id.value !in before || it.id.value in mine })
+        val fresh = mine - hidden + wanted.map { it.id.value }.filter { it !in before }
         // The sync's own that the account no longer has (or that are kept here as a synced copy): taken away again.
         val gone = fresh.filter { it !in now }
         library.savedPlaylists.first().filter { it.id.value in gone }.forEach { library.save(it, keep = false) }
@@ -76,5 +91,6 @@ class AccountPlaylists(
 
     private companion object {
         const val ADDED = "added"
+        const val REMOVED = "removed"
     }
 }

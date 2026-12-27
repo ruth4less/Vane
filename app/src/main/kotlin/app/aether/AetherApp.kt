@@ -118,7 +118,7 @@ class Container(app: Application) {
     val accountPlaylists by lazy { AccountPlaylists(app, scope, account, sources, library, online, linked = { playlistSync.linkedRemotes() }) }
 
     /** Playlists and Liked songs kept in step with the listener's YouTube Music account, each while its sync key is on. */
-    val playlistSync by lazy { PlaylistSync(app, scope, account, sources, library, online) }
+    val playlistSync by lazy { PlaylistSync(app, scope, account, sources, library, online, onDeleted = { accountPlaylists.hide(it) }) }
     val playback = PlaybackConnection(app, scope)
 
     /**

@@ -65,6 +65,8 @@ class PlaylistSync(
     private val library: Library,
     private val online: Online,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Told the account's copies of playlists deleted here, which stay in the account. */
+    private val onDeleted: (Set<String>) -> Unit = {},
 ) {
     /** One list's tie to the account. */
     data class Link(
@@ -144,7 +146,10 @@ class PlaylistSync(
             library.playlists.collect { lists ->
                 val here = lists.map { playlist(it.id) }.toSet()
                 val gone = links.value.keys.filter { it.startsWith(LOCAL) && it !in here }
-                if (gone.isNotEmpty()) change { it - gone.toSet() }
+                if (gone.isNotEmpty()) {
+                    onDeleted(gone.mapNotNull { links.value[it]?.remote }.toSet())
+                    change { it - gone.toSet() }
+                }
             }
         }
     }
