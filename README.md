@@ -16,10 +16,10 @@ A minimal, glassy Android music player.
 
 ## About
 
-**Vane** is a modified fork of [AETHER](https://github.com/GHOSTxASR/AETHER) (based on v3.2, branched on 26 December 2026).
+**Vane** is a custom Android music player designed around a minimal, glassy aesthetic for a clean and distraction-free listening experience. Built as a lightweight standalone app with manual updates only, it keeps your music front and center without unnecessary clutter or background pings.
 
-**Changes from upstream AETHER 3.2:**
-- Renamed to **Vane** with a new application ID
+**Changes:**
+
 - Updated placeholder app icon
 - Built-in self-updater disabled
 
