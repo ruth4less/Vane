@@ -88,6 +88,8 @@ import app.aether.ui.common.SheetHead
 import app.aether.core.designsystem.component.CaptionName
 import app.aether.core.designsystem.component.MarkedLine
 import androidx.compose.foundation.layout.offset
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
 
 private const val FlightPx = 1080
 private const val SmallPx = 200
@@ -114,14 +116,8 @@ private val DiscSize = 56.dp
 /** From the middle of one disc to the middle of the next: they overlap a little, a stack in a row. */
 private val DiscGap = 44.dp
 
-/** Where the middle of a waiting disc is held: a little below the screen's foot, so it stays clear of the bars above it. */
-private val DiscAbove = (-6).dp
-
-/** How much further into the phone a disc goes as the song comes down. */
-private val DiscSinks = 10.dp
-
-/** What's left of a song on its way in: it goes under the screen's foot. */
-private val DiscGone = 48.dp
+/** The space under a waiting disc, between it and whatever stands at the screen's foot. */
+private val DiscClear = 10.dp
 
 /**
  * One song on its way into the phone. [flies]: it lifted off a cover. [ripples]: its arrival moves the
@@ -142,7 +138,7 @@ internal class Disc(val track: Track, val flies: Boolean, val ripples: Boolean, 
 
 /**
  * Songs going into the phone. Asked to keep one, its cover lifts off with a small ripple and is carried
- * to the foot of the screen, where it waits half inside the phone, a thin ring saying how much has come
+ * to the foot of the screen, where it waits above the bars, a ring and a number saying how much has come
  * down. Others join it side by side, three and then a number; touched, they open the list of what's
  * coming down. Each goes in only when it's really there: the screen is drawn down after it, a bright
  * mouth opens at the foot, and a wave runs up through everything, as AirDrop's does. Whatever else is
@@ -163,6 +159,9 @@ class KeepFlight(
     internal var screen = Size.Zero
     internal var density = 1f
     internal var reduce = false
+
+    /** How far up from the screen's foot is taken (the dock, the phone's buttons), in pixels. */
+    var foot: () -> Float = { 0f }
 
     /** What the discs open when they're touched. */
     var onOpenList: () -> Unit = {}
@@ -356,14 +355,15 @@ fun KeepOverlay(flight: KeepFlight) {
         val standing = active.take(MostDiscs)
         flight.discs.forEach { d ->
             if (d.leaving || d in standing) key(d) {
-                DiscView(d, width, height, pxPerDp, count = if (d === standing.firstOrNull() && active.size > 1) active.size else 0)
+                DiscView(d, width, height, pxPerDp, flight.foot, count = if (d === standing.firstOrNull() && active.size > 1) active.size else 0)
             }
         }
         if (active.isNotEmpty()) {
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .size(DiscSize, 40.dp)
+                    .offset { IntOffset(0, -(flight.foot() + DiscClear.toPx()).roundToInt()) }
+                    .size(DiscSize)
                     .semantics {
                         role = Role.Button
                         contentDescription = "${songCount(active.size)} coming down. Show them"
@@ -375,13 +375,14 @@ fun KeepOverlay(flight: KeepFlight) {
 }
 
 @Composable
-private fun DiscView(d: Disc, width: Float, height: Float, pxPerDp: Float, count: Int = 0) {
+private fun DiscView(d: Disc, width: Float, height: Float, pxPerDp: Float, foot: () -> Float, count: Int = 0) {
     val disc = DiscSize.value * pxPerDp
-    val above = DiscAbove.value * pxPerDp
-    val sinks = DiscSinks.value * pxPerDp
-    val gone = DiscGone.value * pxPerDp
-    // How far down the screen its middle is, once it has come down.
-    fun restY() = height - above + d.progress * sinks + d.sinking.value * gone
+    val clear = DiscClear.value * pxPerDp
+    // How far down the screen its middle is: where it waits, and from there under the screen's foot as it goes in.
+    fun restY(): Float {
+        val waits = height - foot() - clear - disc / 2f
+        return waits + d.sinking.value * (height + disc - waits)
+    }
     val from = d.from
     val density = LocalDensity.current
     Box(
@@ -400,16 +401,23 @@ private fun DiscView(d: Disc, width: Float, height: Float, pxPerDp: Float, count
     ) {
         val px = if (d.flies) FlightPx else SmallPx
         Picture(d.track.artwork.url(px), px, Modifier.fillMaxSize())
-        // How many songs are coming down, on the cover itself, once the disc has come to rest: up to
-        // 99, then "99+".
-        if (count > 0) {
+        // Once the disc has come to rest, on the cover itself: how many songs are coming down (up to 99,
+        // then "99+"), or how far the one song has come.
+        if (!d.leaving) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = ((d.flying.value - 0.92f) / 0.08f).coerceIn(0f, 1f) }
                     .background(Ink.Black.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center,
-            ) { Txt(if (count > 99) "99+" else "$count", Type.TitleSmall, maxLines = 1) }
+            ) {
+                val words = when {
+                    count > 99 -> "99+"
+                    count > 0 -> "$count"
+                    else -> "${(d.progress * 100).toInt()}%"
+                }
+                Txt(words, if (count > 0) Type.TitleSmall else Type.Meta, maxLines = 1)
+            }
         }
     }
     Canvas(
@@ -422,7 +430,7 @@ private fun DiscView(d: Disc, width: Float, height: Float, pxPerDp: Float, count
                 translationY = restY() - size.height / 2f
             },
     ) {
-        val line = 1.5.dp.toPx()
+        val line = 2.5.dp.toPx()
         drawCircle(Ink.White.copy(alpha = 0.18f), style = Stroke(line))
         drawArc(Ink.White, -90f, 360f * d.progress, useCenter = false, style = Stroke(line))
     }

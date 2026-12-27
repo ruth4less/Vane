@@ -120,7 +120,13 @@ fun SleeveActions(tracks: List<Track>, saved: Boolean?, onSave: (() -> Unit)?, f
         when {
             third != null -> third()
             saved != null && onSave != null -> GlassCircle(if (saved) Glyph.HeartFilled else Glyph.Heart, if (saved) "Saved" else "Save", onSave, size = HeadKey, lit = saved)
-            else -> GlassCircle(Glyph.Plus, "Add to queue", { ask { actions.playback.addToQueue(it) } }, size = HeadKey)
+            else -> GlassCircle(Glyph.Plus, "Add to queue", {
+                ask { songs ->
+                    actions.playback.addToQueue(songs)
+                    // Nothing else on the page moves when the queue grows, so it's said.
+                    if (songs.isNotEmpty()) actions.keep.note("${songCount(songs.size)} added to the queue")
+                }
+            }, size = HeadKey)
         }
         if (keepKey) GlassCircle(
             if (done) Glyph.Check else Glyph.Download,

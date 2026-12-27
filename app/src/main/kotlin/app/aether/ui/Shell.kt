@@ -429,6 +429,18 @@ fun Shell() {
                     window.restingPill = Rect(Space.edge.toPx(), bottom - Bar.toPx(), screenWidth - Space.edge.toPx(), bottom)
                 }
             }
+            // Where a song being kept waits: clear of the dock and the phone's own buttons; over Now
+            // Playing, which has no dock, of the buttons alone. Asked as it's drawn, so it rides the fold.
+            SideEffect {
+                keep.foot = {
+                    with(density) {
+                        val open = if (playback.hasMedia) Bar + Gap + Bar else Bar
+                        val overDock = (navBottom + Gap + lerp(open, Folded, dock.fold.value.coerceIn(0f, 1f))).toPx()
+                        val overPlayer = navBottom.toPx()
+                        overDock + (overPlayer - overDock) * player.value.coerceIn(0f, 1f)
+                    }
+                }
+            }
             val menuSheet: @Composable () -> Unit = {
                 DragSheet(menu, onClosed = { menuFor = null; menuInPlayer = false }) {
                     menuFor?.let { track -> TrackMenu(track, close = { menu.hide() }, inPlayer = menuInPlayer) }
