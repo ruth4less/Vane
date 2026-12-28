@@ -327,6 +327,7 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                             playing = state.isPlaying,
                             covered = overlayVisible,
                             allowed = shown,
+                            forced = stage.wide,
                             onGone = { videos.remove(slot) },
                             onFailed = { actions.keep.note("This video won't play here, so its cover stays") },
                             modifier = Modifier.at(stage.screen).graphicsLayer { alpha = grown(Growth::film) },
@@ -425,8 +426,9 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                     Modifier.at(stage.close).graphicsLayer { if (window == null) alpha = ((player.value - 0.86f) / 0.14f).coerceIn(0f, 1f) },
                     backdrop = null,
                 )
-                // One key for the moving picture, kept: a song's film, or a music video itself.
-                run {
+                // One key for the moving picture, kept: a song's film, or a music video itself. On its side
+                // there's none: a music video always plays there.
+                if (!stage.wide) run {
                     // A music video needs nothing else, nor does a cover from the community's index; Apple's
                     // films need the art from Apple's pages, and are said to when it's off.
                     GlassCircle(
@@ -533,16 +535,18 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
     val film = Spot(w - edge - 44.dp, top + 6.dp, 44.dp, 44.dp)
 
     /** The cast key, beside the video's. */
-    val cast = Spot(w - edge - 44.dp - 10.dp - 44.dp, top + 6.dp, 44.dp, 44.dp)
+    // On its side it goes to the foot of the print's half, leaving the head of the column to the song.
+    val cast = if (w > h) Spot(edge, h - bottom - 56.dp, 44.dp, 44.dp) else Spot(w - edge - 44.dp - 10.dp - 44.dp, top + 6.dp, 44.dp, 44.dp)
 
     /** Centred between the keys either side: as far in on the left as the two keys reach on the right. */
     val heading = Spot(left + edge + 108.dp, top + 2.dp, col - (edge + 108.dp) * 2, 52.dp)
     val grabber = Spot(w / 2 - 36.dp, top + 2.dp, 72.dp, 16.dp)
     // On its side the screen is short, so the dial isn't measured by its height (it came out so small the
-    // keys lay over its time): the song goes up beside the top keys, and the dial takes what's left.
+    // keys lay over its time): the song goes to the very head of the column, and the dial takes what's left.
+    private val songTop = (top - 14.dp).coerceAtLeast(20.dp)
     private val radius = minOf(
         (col - edge * 2) / 2,
-        if (wide) (h - bottom - 6.dp - 66.dp - (top + 104.dp)).coerceIn(96.dp, 150.dp) else h * 0.2f,
+        if (wide) (h - bottom - 6.dp - 66.dp - (songTop + 130.dp)).coerceIn(96.dp, 140.dp) else h * 0.2f,
     )
     val dial = Spot(mid - radius - 14.dp, h - bottom - radius - 20.dp, (radius + 14.dp) * 2, radius + 20.dp)
     private val pivotY = h - bottom - 6.dp
@@ -559,8 +563,9 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
 
     /** The housing's box: the screen's width, from just above the band down to the dial's pivot. */
     val ring = Spot(left, pivotY - ringOuter - 10.dp, col, ringOuter + 10.dp)
-    // On its side, at the head of the column, stopping short of the two keys at its end.
-    val song = if (wide) Spot(left + edge, top + 4.dp, col - edge * 2 - 108.dp, 96.dp)
+    // On its side, over the dial and centred on it, with all the height down to the ring: four lines of a
+    // long title are never cut.
+    val song = if (wide) Spot(left + edge, songTop, col - edge * 2, pivotY - ringOuter - 4.dp - songTop)
     else Spot(left + edge, ring.y + 10.dp - 8.dp - 96.dp, col - edge * 2, 96.dp)
 
     /** A song's film goes in rings round the dial's own centre: gone by the song's name, whole 200 dp further out. */
