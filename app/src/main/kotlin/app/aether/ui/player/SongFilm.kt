@@ -17,7 +17,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import app.aether.core.designsystem.theme.Corners
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -74,7 +76,9 @@ class FilmSlot(val track: Track) {
  * it fades as the next cover arrives. Silent and looping: it never touches the music.
  */
 @Composable
-fun SongFilm(slot: FilmSlot, playing: Boolean, onGone: () -> Unit, fade: FilmFade, modifier: Modifier = Modifier, ready: Boolean = true) {
+fun SongFilm(slot: FilmSlot, playing: Boolean, onGone: () -> Unit, fade: FilmFade, modifier: Modifier = Modifier, ready: Boolean = true, framedAsCover: Boolean = false) {
+    // [framedAsCover]: the phone on its side. The film stands in the cover's own square, whole, with its
+    // corners and no fading into the dial, and plays whether or not the upright screen's key is on.
     val container = LocalContainer.current
     val context = LocalContext.current
     val track = slot.track
@@ -82,7 +86,7 @@ fun SongFilm(slot: FilmSlot, playing: Boolean, onGone: () -> Unit, fade: FilmFad
     val consent by container.settings.artistArt.collectAsStateWithLifecycle()
     val saver by container.settings.efficient.collectAsStateWithLifecycle()
     // Apple is asked only with the listener's consent; the community's index sends nothing, and needs none.
-    val on = wanted && !saver && !slot.leaving && track.id.source != container.local.id
+    val on = (wanted || framedAsCover) && !saver && !slot.leaving && track.id.source != container.local.id
     var begun by remember { mutableStateOf(false) }
     // Only once Now Playing has been open with this song ([ready]): a film is never fetched for a
     // song nobody looked at. Once begun, it stays (paused while Now Playing is closed).
@@ -121,26 +125,29 @@ fun SongFilm(slot: FilmSlot, playing: Boolean, onGone: () -> Unit, fade: FilmFad
                     compositingStrategy = CompositingStrategy.Offscreen
                     alpha = slot.up.value
                 }
-                .drawWithCache {
-                    val outer = fade.full.toPx()
-                    val start = fade.gone.toPx() / outer
-                    val span = 1f - start
-                    val rings = ringFade?.at(size.width / 2f, fade.pivotY.toPx(), fade.gone.toPx(), outer) ?: Brush.radialGradient(
-                        0f to Color.Transparent,
-                        start to Color.Transparent,
-                        start + span * 0.25f to Color.Black.copy(alpha = 0.12f),
-                        start + span * 0.5f to Color.Black.copy(alpha = 0.5f),
-                        start + span * 0.75f to Color.Black.copy(alpha = 0.88f),
-                        1f to Color.Black,
-                        center = Offset(size.width / 2f, fade.pivotY.toPx()),
-                        radius = outer,
-                    )
-                    onDrawWithContent {
-                        drawContent()
-                        drawRect(UnderTheHeading)
-                        drawRect(rings, blendMode = BlendMode.DstIn)
-                    }
-                },
+                .then(
+                    if (framedAsCover) Modifier.clip(Corners.Medium) else Modifier
+                        .drawWithCache {
+                            val outer = fade.full.toPx()
+                            val start = fade.gone.toPx() / outer
+                            val span = 1f - start
+                            val rings = ringFade?.at(size.width / 2f, fade.pivotY.toPx(), fade.gone.toPx(), outer) ?: Brush.radialGradient(
+                                0f to Color.Transparent,
+                                start to Color.Transparent,
+                                start + span * 0.25f to Color.Black.copy(alpha = 0.12f),
+                                start + span * 0.5f to Color.Black.copy(alpha = 0.5f),
+                                start + span * 0.75f to Color.Black.copy(alpha = 0.88f),
+                                1f to Color.Black,
+                                center = Offset(size.width / 2f, fade.pivotY.toPx()),
+                                radius = outer,
+                            )
+                            onDrawWithContent {
+                                drawContent()
+                                drawRect(UnderTheHeading)
+                                drawRect(rings, blendMode = BlendMode.DstIn)
+                            }
+                        },
+                ),
         ) {
             HeroFilm(
                 url = film,

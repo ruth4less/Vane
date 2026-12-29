@@ -233,8 +233,6 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
         val stage = remember(maxWidth, maxHeight, top, bottom) { Stage(maxWidth, maxHeight, top, bottom) }
         val screen = with(LocalDensity.current) { maxHeight.toPx() }
         SideEffect { lyricsPane.travelPx = screen }
-        // Turned on its side the film isn't drawn; turned back, it comes up afresh from the cover.
-        LaunchedEffect(stage.wide) { if (stage.wide) films.forEach { it.up.snapTo(0f) } }
         // While the words' page follows the song, a pull down anywhere on it takes the lyrics away;
         // once it's been turned by hand, the page is read back first.
         val lyricsFollowing = remember { mutableStateOf(true) }
@@ -306,7 +304,7 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                 }
                 // The cover as it is can move; a print of it stays a print. A music video plays as
                 // itself instead, and only gives way to its film if it can't play.
-                if (treatment == ArtTreatment.Original && !stage.wide) films.toList().forEach { film ->
+                if (treatment == ArtTreatment.Original) films.toList().forEach { film ->
                     val video = videos.lastOrNull { it.track.id == film.track.id }
                     if (!film.track.isVideo || video?.failed == true) key(film) {
                         SongFilm(
@@ -315,7 +313,8 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                             ready = shown,
                             onGone = { films.remove(film) },
                             fade = stage.filmFade,
-                            modifier = Modifier.fillMaxWidth().height(stage.filmFoot).graphicsLayer { alpha = (1f - (videos.maxOfOrNull { it.up.value } ?: 0f).coerceIn(0f, 1f)) * morph.veil.floatValue * grown(Growth::film) },
+                            framedAsCover = stage.wide,
+                            modifier = (if (stage.wide) Modifier.at(stage.cover) else Modifier.fillMaxWidth().height(stage.filmFoot)).graphicsLayer { alpha = (1f - (videos.maxOfOrNull { it.up.value } ?: 0f).coerceIn(0f, 1f)) * morph.veil.floatValue * grown(Growth::film) },
                         )
                     }
                 }
@@ -361,7 +360,7 @@ fun NowPlaying(player: DragState, onClose: () -> Unit, menu: (@Composable () -> 
                     track = track,
                     grain = !still,
                     filmUp = {
-                        val film = if (treatment == ArtTreatment.Original && !stage.wide) films.filter { f -> !f.track.isVideo || videos.any { it.track.id == f.track.id && it.failed } }.maxOfOrNull { it.up.value } ?: 0f else 0f
+                        val film = if (treatment == ArtTreatment.Original) films.filter { f -> !f.track.isVideo || videos.any { it.track.id == f.track.id && it.failed } }.maxOfOrNull { it.up.value } ?: 0f else 0f
                         val up = maxOf(film, videos.maxOfOrNull { it.up.value } ?: 0f)
                         // In flight the print is itself, whatever plays over it at rest: it gives way to the song's
                         // film or video over the last of the way in, as they come up ([Growth.film]), and comes
