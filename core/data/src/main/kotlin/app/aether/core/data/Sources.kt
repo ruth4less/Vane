@@ -406,6 +406,11 @@ class Settings(context: Context) {
     val songCacheMegabytes: StateFlow<Int> = _songCache.asStateFlow()
     fun setSongCacheMegabytes(megabytes: Int) { prefs.edit().putInt(SONG_CACHE, megabytes).apply(); _songCache.value = megabytes }
 
+    private val _discordStatus = flag(DISCORD_STATUS, false)
+    /** The playing song as the listener's Discord status, through the "Vane for Discord" app. Off unless asked for. */
+    val discordStatus: StateFlow<Boolean> = _discordStatus.asStateFlow()
+    fun setDiscordStatus(on: Boolean) = set(DISCORD_STATUS, on, _discordStatus)
+
     private val _automix = flag(AUTOMIX, false)
     /**
      * Automix (BitChord's): each song measured (tempo, beats, phrases, key, voices) and run into the
@@ -491,6 +496,7 @@ class Settings(context: Context) {
         const val ARTWORK_CYCLE = "artwork_cycle"
         const val LYRICS_STYLE = "lyrics_style"
         const val SONG_VIDEO = "song_video"
+        const val DISCORD_STATUS = "discord_status"
         const val COVER_WORDS = "cover_words"
         const val COVER_LIGHT = "cover_light"
         const val CAST_LYRICS = "cast_lyrics"

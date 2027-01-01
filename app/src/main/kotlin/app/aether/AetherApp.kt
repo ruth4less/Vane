@@ -307,6 +307,7 @@ class AetherApp : Application(), PlaybackEnvironment, SingletonImageLoader.Facto
         container.scope.launch { container.online.now.drop(1).collect { up -> if (up) app.aether.widget.MediaWidget.refresh(this@AetherApp) } }
         container.playlistSync.start()
         container.accountPlaylists.start()
+        DiscordPresence(this, container.scope, container.playback, container.settings.discordStatus).start()
         // Casting: the TVs on this Wi-Fi can be listed from the first screen, and AETHER's own receiver is
         // kept told what's playing.
         app.aether.player.cast.CastController.ensureStarted(this)

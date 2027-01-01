@@ -283,6 +283,14 @@ fun SettingsScreen() {
                     "A song's cover gives way to its short film, in colour, looping, once it has loaded at its best: Apple Music's, for the albums it has one for (with Artist and album art on; asking Apple sends the song's title and artist, nothing else), or one from the community's index of looping covers (a list of a few hundred songs, fetched whole and matched on the phone: nothing about what you play is sent). A music video plays as itself, in step with the music. The video key on Now Playing switches it too. Not loaded on a slow connection or the data saver.",
                     songVideo,
                 ) { settings.setSongVideo(!songVideo) }
+                val discord by settings.discordStatus.collectAsStateWithLifecycle()
+                val companion = remember { runCatching { context.packageManager.getPackageInfo("app.vane.discord", 0) }.isSuccess }
+                Toggle(
+                    "Discord status",
+                    "The playing song, its artist and its cover's address are shown on your Discord profile, through the Discord app on this phone. No password is asked for." +
+                        if (companion) "" else " Needs the Vane for Discord app, which isn't installed.",
+                    discord,
+                ) { settings.setDiscordStatus(!discord) }
                 Choice(
                     title = "The cover",
                     detail = "How the print is shown on Now Playing. A song that has a music video plays it in the cover's place when you press the video key there.",

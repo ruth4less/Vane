@@ -13,6 +13,10 @@
          companion device: the system's own one-time dialog. Not required to install. -->
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
 
+    <queries>
+        <package android:name="app.vane.discord" />
+    </queries>
+
     <application
         android:name=".AetherApp"
         android:allowBackup="true"

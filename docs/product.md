@@ -114,3 +114,9 @@ A failed copy can give way to the song's own stream. Audio leaves at full depth 
 A song played online is saved as it streams (and finished once it counts as a play), then plays
 without a connection. The listener picks 512 MB, 1 GB (the default), 2 GB or 5 GB in Settings and can
 clear it; past the limit the least recently heard song goes first. Kept songs are separate.
+
+## Discord status
+
+Off unless switched on in Settings. While a song plays, Vane hands its title, artist, cover address and
+times to the separate Vane for Discord app on the phone, which shows them through the Discord app with
+Discord's Social SDK. That SDK is closed source, so it is kept out of Vane (GPL-3.0) altogether.
