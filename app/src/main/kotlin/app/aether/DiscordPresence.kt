@@ -8,7 +8,9 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.Message
 import android.os.Messenger
+import android.os.SystemClock
 import app.aether.core.model.PlaybackState
+import app.aether.core.model.PlaybackStatus
 import app.aether.player.PlaybackConnection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,8 @@ class DiscordPresence(
     private var companion: Messenger? = null
     private var bound = false
     private var song: Bundle? = null
+    private var boundAt = 0L
+    private var sentAt = 0L
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
@@ -52,6 +56,8 @@ class DiscordPresence(
             combine(playback.state, on, ::Pair).collectLatest { (state, on) ->
                 when {
                     !on -> drop()
+                    // The queue's end leaves the player still "wanting" to play: nothing is, so it comes down.
+                    state.status == PlaybackStatus.ENDED || state.status == PlaybackStatus.ERROR -> drop()
                     // Looked at again every few seconds, for a seek: the status counts from where the song began.
                     state.isPlaying -> while (true) {
                         show(state)
@@ -68,11 +74,15 @@ class DiscordPresence(
     }
 
     private fun show(state: PlaybackState) {
+        // A connection that never came, or was lost and not given back, is made again.
+        if (bound && companion == null && SystemClock.elapsedRealtime() - boundAt > 6_000) drop()
         val track = state.current ?: return
         val start = System.currentTimeMillis() - playback.positionNow()
         val id = track.id.toString()
         val last = song
-        if (last != null && last.getString("id") == id && abs(last.getLong("start") - start) < 3_000) return
+        val same = last != null && last.getString("id") == id && abs(last.getLong("start") - start) < 3_000
+        // Said again now and then, so a message the other side missed doesn't leave an old song up.
+        if (same && SystemClock.elapsedRealtime() - sentAt < 30_000) return
         val next = Bundle().apply {
             putString("id", id)
             putString("title", track.title)
@@ -82,8 +92,10 @@ class DiscordPresence(
             putLong("end", if (state.durationMs > 0) start + state.durationMs else 0L)
         }
         song = next
+        sentAt = SystemClock.elapsedRealtime()
         if (!bound) {
             val intent = Intent("app.vane.discord.PRESENCE").setPackage("app.vane.discord")
+            boundAt = sentAt
             bound = runCatching { app.bindService(intent, connection, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT) }.getOrDefault(false)
             // Not installed: forgotten, so it's tried again.
             if (!bound) drop()
