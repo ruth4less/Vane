@@ -66,6 +66,9 @@ import app.aether.core.designsystem.component.LocalHaptics
 import app.aether.core.designsystem.component.quietClick
 import androidx.compose.ui.unit.Dp
 
+/** Where the Discord add-on is published: a release of its own, which the app's builds leave alone. */
+private const val DiscordAddOn = "https://github.com/ruth4less/Vane/releases/download/discord-addon/VaneDiscord.apk"
+
 @Composable
 fun SettingsScreen() {
     val container = LocalContainer.current
@@ -283,14 +286,26 @@ fun SettingsScreen() {
                     "A song's cover gives way to its short film, in colour, looping, once it has loaded at its best: Apple Music's, for the albums it has one for (with Artist and album art on; asking Apple sends the song's title and artist, nothing else), or one from the community's index of looping covers (a list of a few hundred songs, fetched whole and matched on the phone: nothing about what you play is sent). A music video plays as itself, in step with the music. The video key on Now Playing switches it too. Not loaded on a slow connection or the data saver.",
                     songVideo,
                 ) { settings.setSongVideo(!songVideo) }
+                // Looked for again on every return, so the switch is there once the add-on is installed.
+                var addOn by remember { mutableStateOf(false) }
+                androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+                    addOn = runCatching { context.packageManager.getPackageInfo("app.vane.discord", 0) }.isSuccess
+                    onPauseOrDispose {}
+                }
                 val discord by settings.discordStatus.collectAsStateWithLifecycle()
-                val companion = remember { runCatching { context.packageManager.getPackageInfo("app.vane.discord", 0) }.isSuccess }
-                Toggle(
+                if (addOn) Toggle(
                     "Discord status",
-                    "The playing song, its artist and its cover's address are shown on your Discord profile, through the Discord app on this phone. No password is asked for." +
-                        if (companion) "" else " Needs the Vane for Discord app, which isn't installed.",
+                    "The playing song, its artist and its cover's address are shown on your Discord profile, through the Discord app on this phone. No password is asked for.",
                     discord,
                 ) { settings.setDiscordStatus(!discord) }
+                else Way(
+                    "Discord status",
+                    "Show what you're playing on your Discord profile. It needs a small add-on, installed once beside Vane, and the Discord app signed in. Your browser downloads it.",
+                    "Install add-on",
+                ) {
+                    val page = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(DiscordAddOn))
+                    runCatching { context.startActivity(page) }
+                }
                 Choice(
                     title = "The cover",
                     detail = "How the print is shown on Now Playing. A song that has a music video plays it in the cover's place when you press the video key there.",
