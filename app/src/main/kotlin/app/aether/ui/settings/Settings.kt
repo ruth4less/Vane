@@ -298,7 +298,16 @@ fun SettingsScreen() {
                     "The playing song, its artist and its cover's address are shown on your Discord profile, through the Discord app on this phone. No password is asked for.",
                     discord,
                 ) { settings.setDiscordStatus(!discord) }
-                else Way(
+                // The add-on has no icon of its own, so its test page is opened from here.
+                if (addOn) Way(
+                    "Discord add-on",
+                    "See whether Discord is answering, and send it a test.",
+                    "Open",
+                ) {
+                    val page = android.content.Intent().setClassName("app.vane.discord", "app.vane.discord.MainActivity")
+                    runCatching { context.startActivity(page) }
+                }
+                if (!addOn) Way(
                     "Discord status",
                     "Show what you're playing on your Discord profile. It needs a small add-on, installed once beside Vane, and the Discord app signed in. Your browser downloads it.",
                     "Install add-on",

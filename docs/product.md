@@ -120,3 +120,5 @@ clear it; past the limit the least recently heard song goes first. Kept songs ar
 Off unless switched on in Settings. While a song plays, Vane hands its title, artist, cover address and
 times to the separate Vane for Discord app on the phone, which shows them through the Discord app with
 Discord's Social SDK. That SDK is closed source, so it is kept out of Vane (GPL-3.0) altogether.
+
+The add-on asks for no permissions and has no launcher entry, so it has no icon; Settings opens its test page.
